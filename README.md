@@ -82,7 +82,45 @@ bash scripts/run.sh           # builds and starts it
 Open http://localhost:8790, sign in with any name and the site password, then start a fault from **Simulator**.
 
 - **AI suggestions:** put a [Claude API key](https://platform.claude.com/settings/keys) in `ANTHROPIC_API_KEY` in `.env`. Each suggestion costs a small amount. Without a key, everything else works.
-- **Notifications on a phone:** the address must be HTTPS. Set it as `PUBLIC_URL` in `.env`.
+- **On a phone:** see the next section.
+
+## Set up your phone
+
+There is no app store download. Setpoint is a web app, and phones allow its notifications only over HTTPS.
+
+**1. Give Setpoint an HTTPS address.** It listens on your computer only, so put something with HTTPS in front of it. For a demo, [Tailscale](https://tailscale.com) is a simple way, with no domain and nothing open to the internet. Install it on the computer and on the phone, sign in to the same account on both, and run:
+
+```sh
+tailscale serve --bg 8790
+```
+
+It prints an address such as `https://my-mac.example.ts.net`. Tailscale may first ask you to turn on HTTPS for your account.
+
+**2. Tell Setpoint its address.** Set it in `.env`, restart with `bash scripts/run.sh`, and use this address on the computer too:
+
+```sh
+PUBLIC_URL=https://my-mac.example.ts.net
+```
+
+**3. Turn on notifications.**
+
+On an iPhone:
+
+1. Open the address in Safari.
+2. Tap **Share**, then **Add to Home Screen**, then **Add**.
+3. Open Setpoint **from the new icon** and sign in. iPhone does not allow web notifications from a Safari tab.
+4. Tap **Turn on notifications**, then **Allow**.
+
+On Android, open the address in Chrome, sign in, tap **Turn on notifications**, then **Allow**.
+
+**4. Try it.** Lock the phone. On the computer, start a fault from **Simulator**. The alert arrives on the lock screen. Tap it to see the unit, where it stands and what to check first, then tap **I'm on it**.
+
+**If nothing arrives:**
+
+- In the phone's settings, check that notifications are allowed for Setpoint, and that Focus or Do Not Disturb is off.
+- If Setpoint says "Notifications are off on this phone", tap **Turn on notifications** below it.
+- After a change of address, add Setpoint to the Home Screen again and turn notifications on again. They belong to one address.
+- With your own proxy instead of Tailscale, do not compress `/api/events`. Compression holds the live feed back, and the page keeps saying "Connecting".
 
 ## Test it
 
