@@ -4,6 +4,8 @@ Setpoint watches data-center equipment in real time. It shows every rack and coo
 
 All equipment is simulated. A built-in simulator starts faults, so you can watch an incident from the first reading to the fix.
 
+**Live demo:** [setpoint.cs4dev.io](https://setpoint.cs4dev.io). It needs the site password, so ask me for it. Everyone shares one floor: a fault you start shows on every screen.
+
 ![The live floor during a simulated fan fault](docs/floor.png)
 
 <img src="docs/phone.png" width="300" alt="An alert on the phone, with an AI suggestion">
