@@ -30,14 +30,14 @@ One Rust process serves the API and the built web app. Once a second it moves th
 | `server/src/push.rs` | Phone notifications |
 | `server/src/suggest.rs` | AI suggestions |
 | `web/src/` | The screens; `floor/` is the 3D view |
-| `model/Setpoint.usdc` | The 3D floor as an OpenUSD scene |
+| `model/` | The 3D floor: the Blender source and the OpenUSD scene |
 | `SPEC.md` | What it must do, criterion by criterion |
 
 ## The 3D model
 
 ![Lane B, rendered straight from the OpenUSD file](docs/model.png)
 
-The room, racks and cooling units are modelled in **Blender 5.3** and exported to **OpenUSD** as [`model/Setpoint.usdc`](model/Setpoint.usdc). The picture above is rendered from that file.
+The room, racks and cooling units are modelled in **Blender 5.3** ([`model/Setpoint.blend`](model/Setpoint.blend)) and exported to **OpenUSD** ([`model/Setpoint.usdc`](model/Setpoint.usdc)). The picture above is rendered from the USD file.
 
 **How the app uses it.** The browser does not load the USD file. To stay light, it uses two things taken from the Blender scene:
 
@@ -58,7 +58,7 @@ three.js builds the floor from these and draws the live state on top: status col
     └── Inspection_B                    (a camera in each aisle)
 ```
 
-**Open it.** In Blender, use **File > Import > Universal Scene Description**. With the OpenUSD command-line tools, which recent versions of macOS include:
+**Open it.** To edit the model, open `model/Setpoint.blend` in Blender 5.3 or later. For the USD scene, use **File > Import > Universal Scene Description** in Blender. With the OpenUSD command-line tools, which recent versions of macOS include:
 
 ```sh
 # List the 24 units
