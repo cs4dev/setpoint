@@ -19,7 +19,7 @@ All equipment is simulated. A built-in simulator starts faults, so you can watch
 
 ## Built with
 
-Rust and [Rocket](https://rocket.rs), [TimescaleDB](https://github.com/timescale/timescaledb), React and three.js.
+Rust and [Rocket](https://rocket.rs), [TimescaleDB](https://github.com/timescale/timescaledb), React and three.js. The 3D floor is modelled in Blender and shared as OpenUSD.
 
 One Rust process serves the API and the built web app. Once a second it moves the simulated floor, checks the limits, stores readings and sends the whole floor to every open screen over server-sent events.
 
@@ -30,7 +30,44 @@ One Rust process serves the API and the built web app. Once a second it moves th
 | `server/src/push.rs` | Phone notifications |
 | `server/src/suggest.rs` | AI suggestions |
 | `web/src/` | The screens; `floor/` is the 3D view |
+| `model/Setpoint.usdc` | The 3D floor as an OpenUSD scene |
 | `SPEC.md` | What it must do, criterion by criterion |
+
+## The 3D model
+
+![Lane B, rendered straight from the OpenUSD file](docs/model.png)
+
+The room, racks and cooling units are modelled in **Blender 5.3** and exported to **OpenUSD** as [`model/Setpoint.usdc`](model/Setpoint.usdc). The picture above is rendered from that file.
+
+**How the app uses it.** The browser does not load the USD file. To stay light, it uses two things taken from the Blender scene:
+
+- `web/src/floor/model.json`: the shared shapes, and where each part goes.
+- `web/src/floor/*.jpg`: surfaces with their lighting, rendered in Blender.
+
+three.js builds the floor from these and draws the live state on top: status colours, heat glow and activity lights. Nothing live is baked into the pictures.
+
+**What is in the USD scene.** It is in metres with Z up, and holds about 3,900 meshes, 26 materials, 32 lights and 4 cameras. Every unit is a prim with the same name as in the app, so readings can be matched to it by path:
+
+```
+/Setpoint
+├── Room
+├── Lane_A … Lane_D
+│   ├── Cooling_B1, Cooling_B2          (Lane B shown)
+│   └── Rack_B_01 … Rack_B_04
+└── Aisle_A … Aisle_D
+    └── Inspection_B                    (a camera in each aisle)
+```
+
+**Open it.** In Blender, use **File > Import > Universal Scene Description**. With the OpenUSD command-line tools, which recent versions of macOS include:
+
+```sh
+# List the 24 units
+usdtree --simple model/Setpoint.usdc | grep -E '(Rack|Cooling)_[A-D]'
+
+# Render the view above
+usdrecord --imageWidth 1440 --complexity high --disableCameraLight \
+  --camera /Setpoint/Aisle_B/Inspection_B model/Setpoint.usdc lane-b.png
+```
 
 ## Run it
 
