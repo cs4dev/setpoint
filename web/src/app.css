@@ -1,0 +1,65 @@
+/* What the real app needs on top of the approved mockup styles. */
+a { color:inherit; }
+.top nav a, .tabs a { display:block; color:var(--muted); padding:7px 12px; border-radius:6px; text-decoration:none; }
+.tabs a { display:grid; place-items:center; flex:1; min-height:52px; }
+a.link { display:inline-flex; align-items:center; color:var(--accent); }
+a.btn { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+a.item, a.u { color:inherit; text-decoration:none; }
+.item { color:inherit; }
+.who { display:flex; align-items:center; gap:10px; white-space:nowrap; }
+.who b { max-width:16ch; overflow:hidden; text-overflow:ellipsis; font-weight:400; }
+.live.lost::before { background:var(--none); }
+.arrival[hidden] { display:none; }
+summary { min-height:var(--tap); cursor:pointer; align-content:center; }
+.sim-side a.btn, .sim-side button.btn { vertical-align:middle; }
+
+/* On a real phone the app is the whole screen, not a picture of a phone. */
+.device:has(.phone.on) { width:100%; min-height:100dvh; margin:0; border:0; border-radius:0; }
+@media(max-width:700px) { body { background:#fcfcfb; } }
+.device:has(.phone.on:not(.bare)) .tabs { position:sticky; bottom:0; padding-bottom:max(6px,env(safe-area-inset-bottom)); }
+.device:has(.phone.on) { padding-top:env(safe-area-inset-top); }
+.device:has(.welcome) { padding-top:0; }
+.phone .welcome { padding-top:calc(38px + env(safe-area-inset-top)); }
+@media(min-width:701px) { .device:has(.phone.on) .tabs, .phone { max-width:520px; } }
+@media(max-width:700px) { .btn { min-height:48px; } }
+
+/* Old readings lose their warning colour. */
+.stale .u small.over { color:var(--muted); }
+/* Full screen covers the page, so the lost-feed notice comes along. */
+.full-lost { display:flex; align-items:center; gap:12px; padding:0 12px 12px; background:var(--raised); }
+.full-lost .bar { flex:1; margin:0; }
+@media(pointer:coarse) { .twin-tools button, .twin .stage :is(.pin,.lane-marker) { min-height:44px; } }
+
+/* The eye that shows the site password. */
+.secret { position:relative; }
+.secret input { padding-right:52px; }
+.secret button { position:absolute; inset:0 0 0 auto; width:48px; display:grid; place-items:center; border:0; background:none; color:var(--muted); cursor:pointer; }
+.secret button:hover { color:var(--ink); }
+.secret svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+
+/* The top bar never breaks a line of text. Below this width the menu gets a row of its own. */
+.top .live { white-space:nowrap; }
+@media(max-width:1080px) {
+  .top { height:auto; flex-wrap:wrap; padding-block:10px; }
+  .top nav { order:3; flex-basis:100%; }
+  .top .live { margin-left:auto; }
+}
+
+/* While the first reading is on its way. The short delay keeps a fast start free of flicker. */
+[data-screen=opening], [data-screen=loading] { animation:appear .2s .3s both; }
+@keyframes appear { from { opacity:0; } }
+.connecting { display:flex; align-items:center; gap:14px; }
+.connecting span { flex:1; }
+.phone .connecting { flex-wrap:wrap; }
+.phone .connecting span { flex-basis:200px; }
+.connecting.calm { background:var(--raised); color:var(--ink); border:1px solid var(--line); }
+.connecting i { flex:none; width:20px; height:20px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; }
+.opening { width:min(100%,420px); margin:auto; padding:24px; }
+.opening .wordmark { justify-content:center; margin-bottom:24px; }
+[data-screen=opening].on { display:grid; min-height:100dvh; }
+@media(prefers-reduced-motion:no-preference) {
+  .connecting i { animation:turn 1s linear infinite; }
+  [data-screen=loading] .sk { animation:breathe 1.6s ease-in-out infinite alternate; }
+}
+@keyframes turn { to { transform:rotate(1turn); } }
+@keyframes breathe { to { opacity:.5; } }

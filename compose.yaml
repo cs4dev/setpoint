@@ -1,0 +1,19 @@
+# The database. Only this machine can reach it.
+name: setpoint
+services:
+  db:
+    image: timescale/timescaledb:2.32.3-pg18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: setpoint
+      POSTGRES_DB: setpoint
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Run scripts/init.sh first}
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U setpoint -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  db:

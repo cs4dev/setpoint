@@ -1,0 +1,33 @@
+<svg class="blueprint" overflow="visible" viewBox="0 0 560 320" role="img" aria-label="Illustration of two rows of data center equipment">
+      <defs>
+        <pattern id="mesh" width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 16 32 0 64 16 32 32Z" fill="none" stroke="#376367" stroke-width=".65"/></pattern>
+        <pattern id="slots" width="32" height="10" patternUnits="userSpaceOnUse"><rect width="31" height="8" rx="1" fill="#102f32"/><path d="M4 4h14" stroke="#477578"/><circle cx="26" cy="4" r="1.35" fill="#96e8da"/></pattern>
+        <radialGradient id="led-glow"><stop stop-color="white"/><stop offset=".3" stop-color="#bafff5"/><stop offset="1" stop-color="#55ffde" stop-opacity="0"/></radialGradient>
+        <g id="led-pair" fill="url(#led-glow)"><circle r="5"/><circle cy="30" r="4"/></g>
+        <g id="cabinet" stroke="#73b0ac" stroke-width=".9" stroke-linejoin="round">
+          <path d="M0 0 40 20 40 128 0 108Z" fill="#17474a"/><path d="M40 20 84 -2 84 106 40 128Z" fill="#0c292d"/>
+          <path d="M0 0 44 -22 84 -2 40 20Z" fill="#386b6b"/><path d="M10 0 44 -17 74 -2 40 15Z" fill="#225155"/>
+          <rect transform="skewY(26.565)" x="4" y="5" width="32" height="98" fill="url(#slots)" stroke="none"/>
+          <path d="M45 24 79 7V101L45 118Z" stroke="#315b5f" fill="none"/>
+        </g>
+        <g id="bank"><use href="#cabinet"/><use href="#cabinet" x="43" y="21.5"/><use href="#cabinet" x="86" y="43"/><use href="#cabinet" x="129" y="64.5"/><use href="#cabinet" x="172" y="86"/><use href="#cabinet" x="215" y="107.5"/></g>
+        <linearGradient id="fade"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <mask id="soft"><rect width="560" height="320" fill="url(#fade)"/></mask>
+      </defs>
+      <path d="M0 148 280 8 560 148V220L360 320H180L0 230Z" fill="url(#mesh)" mask="url(#soft)"/>
+      <use href="#bank" x="191" y="26"/>
+      <path d="M12 191 305.5 337.75 491 245l19 9 42-21" fill="none" stroke="#7cd7ca" stroke-width="1.5"/>
+      <g class="activity" aria-hidden="true">
+        <use href="#led-pair" x="217" y="63"/><use href="#led-pair" x="260" y="114.5"/>
+        <use href="#led-pair" x="303" y="96"/><use href="#led-pair" x="346" y="147.5"/>
+        <use href="#led-pair" x="389" y="169"/><use href="#led-pair" x="432" y="170.5"/>
+      </g>
+      <use href="#bank" x="78" y="82"/>
+      <g class="activity" aria-hidden="true">
+        <use href="#led-pair" x="104" y="149"/><use href="#led-pair" x="147" y="130.5"/>
+        <use href="#led-pair" x="190" y="182"/><use href="#led-pair" x="233" y="193.5"/>
+        <use href="#led-pair" x="276" y="195"/><use href="#led-pair" x="319" y="246.5"/>
+        <path class="signal" d="M12 191 305.5 337.75 491 245l19 9 42-21" fill="none" stroke="#efffff" stroke-width="3" stroke-linecap="round"/>
+      </g>
+      <circle cx="12" cy="191" r="3" fill="#a4e6df"/><circle cx="552" cy="233" r="3" fill="#a4e6df"/>
+    </svg>

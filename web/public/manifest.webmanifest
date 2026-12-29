@@ -1,0 +1,15 @@
+{
+  "id": "/phone",
+  "name": "Setpoint",
+  "short_name": "Setpoint",
+  "description": "Alerts from the data center floor.",
+  "start_url": "/phone",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fcfcfb",
+  "theme_color": "#02393a",
+  "icons": [
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,66 @@
+# Setpoint
+
+Setpoint watches data-center equipment in real time. It shows every rack and cooling unit on a live 3D floor, opens an alert when a reading passes its limit, sends it to phones, and suggests a likely cause.
+
+All equipment is simulated. A built-in simulator starts faults, so you can watch an incident from the first reading to the fix.
+
+![The live floor during a simulated fan fault](docs/floor.png)
+
+<img src="docs/phone.png" width="300" alt="An alert on the phone, with an AI suggestion">
+
+## What it does
+
+- **Live floor:** 24 units in four lanes, updated every second, in 3D or as a plain list of readings.
+- **Alerts:** a warning or critical alert for temperature, power and fan speed, and for a unit that stops reporting. The first person to tap "I'm on it" has it, and everyone sees that.
+- **Phone notifications:** web push on Android and iPhone. On iPhone, add Setpoint to the Home Screen first.
+- **AI suggestions:** Claude reads the last 30 minutes of the lane and suggests a cause, always labelled as unconfirmed. This is optional.
+- **Limits:** editable for each unit, applied to the next reading.
+- **Site summary:** the state of the site and recent incidents in plain words, for a manager.
+
+## Built with
+
+Rust and [Rocket](https://rocket.rs), [TimescaleDB](https://github.com/timescale/timescaledb), React and three.js.
+
+One Rust process serves the API and the built web app. Once a second it moves the simulated floor, checks the limits, stores readings and sends the whole floor to every open screen over server-sent events.
+
+| Path | What it holds |
+|---|---|
+| `server/src/engine.rs` | The heat model, faults and alert rules |
+| `server/src/api.rs` | Sign-in and every route |
+| `server/src/push.rs` | Phone notifications |
+| `server/src/suggest.rs` | AI suggestions |
+| `web/src/` | The screens; `floor/` is the 3D view |
+| `SPEC.md` | What it must do, criterion by criterion |
+
+## Run it
+
+You need Docker, a current stable Rust, Node 22.12 or later, and pnpm. The setup script is written for macOS and Linux.
+
+```sh
+bash scripts/init.sh          # packages, .env with fresh keys, database
+bash scripts/set-password.sh  # the shared site password
+bash scripts/run.sh           # builds and starts it
+```
+
+Open http://localhost:8790, sign in with any name and the site password, then start a fault from **Simulator**.
+
+- **AI suggestions:** put a [Claude API key](https://platform.claude.com/settings/keys) in `ANTHROPIC_API_KEY` in `.env`. Each suggestion costs a small amount. Without a key, everything else works.
+- **Notifications on a phone:** the address must be HTTPS. Set it as `PUBLIC_URL` in `.env`.
+
+## Test it
+
+```sh
+cargo test --manifest-path server/Cargo.toml
+pnpm -C web typecheck && pnpm -C web test
+pnpm -C web build && cargo build --manifest-path server/Cargo.toml && node scripts/smoke.mjs
+```
+
+The last line plays a whole incident through the API on a throwaway database. It uses a stand-in for the AI service, so it costs nothing.
+
+## Good to know
+
+This is a demo. Everyone shares one site password, names are not verified, and anyone who signs in can start faults and change limits.
+
+## License
+
+[MIT](LICENSE)
