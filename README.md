@@ -20,6 +20,8 @@ All equipment is simulated. A built-in simulator starts faults, so you can watch
 - **Limits:** editable for each unit, applied to the next reading.
 - **Site summary:** the state of the site and recent incidents in plain words, for a manager.
 
+![An AI draft of the fan procedure, waiting for an engineer to approve it](docs/procedure.png)
+
 ## Built with
 
 Rust and [Rocket](https://rocket.rs), [TimescaleDB](https://github.com/timescale/timescaledb), React and three.js. The 3D floor is modelled in Blender and shared as OpenUSD.
