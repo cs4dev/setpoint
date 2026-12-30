@@ -16,6 +16,7 @@ All equipment is simulated. A built-in simulator starts faults, so you can watch
 - **Alerts:** a warning or critical alert for temperature, power and fan speed, and for a unit that stops reporting. The first person to tap "I'm on it" has it, and everyone sees that.
 - **Phone notifications:** web push on Android and iPhone. On iPhone, add Setpoint to the Home Screen first.
 - **AI suggestions:** Claude reads the last 30 minutes of the lane and suggests a cause, always labelled as unconfirmed. This is optional.
+- **Procedure for a slow cooling fan:** Claude drafts the steps from three sample documents, and each step names its source. The server flags a step with no source, or with the wrong panel or switch. An engineer edits and approves the draft, and only then can the technician tick the steps off on the phone. A new drawing withdraws the approved steps until someone reviews them. The documents are made up: do not use the steps on real equipment.
 - **Limits:** editable for each unit, applied to the next reading.
 - **Site summary:** the state of the site and recent incidents in plain words, for a manager.
 
@@ -31,6 +32,7 @@ One Rust process serves the API and the built web app. Once a second it moves th
 | `server/src/api.rs` | Sign-in and every route |
 | `server/src/push.rs` | Phone notifications |
 | `server/src/suggest.rs` | AI suggestions |
+| `server/src/procedure.rs` | The fan procedure: sample documents, AI draft, checks and approval |
 | `web/src/` | The screens; `floor/` is the 3D view |
 | `model/` | The 3D floor: the Blender source and the OpenUSD scene |
 | `SPEC.md` | What it must do, criterion by criterion |
@@ -83,7 +85,7 @@ bash scripts/run.sh           # builds and starts it
 
 Open http://localhost:8790, sign in with any name and the site password, then start a fault from **Simulator**.
 
-- **AI suggestions:** put a [Claude API key](https://platform.claude.com/settings/keys) in `ANTHROPIC_API_KEY` in `.env`. Each suggestion costs a small amount. Without a key, everything else works.
+- **AI suggestions and procedure drafts:** put a [Claude API key](https://platform.claude.com/settings/keys) in `ANTHROPIC_API_KEY` in `.env`. Each suggestion or draft costs a small amount. Without a key, everything else works.
 - **On a phone:** see the next section.
 
 ## Set up your phone

@@ -63,3 +63,8 @@ summary { min-height:var(--tap); cursor:pointer; align-content:center; }
 }
 @keyframes turn { to { transform:rotate(1turn); } }
 @keyframes breathe { to { opacity:.5; } }
+/* Procedures: the tick's word is for screen readers. */
+.gone { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.steps .src .st { display:flex; margin-top:4px; } .steps form .btn { margin-top:6px; }
+.steps .acts { display:flex; gap:14px; } .phone .steps .st svg { width:20px; height:20px; }
+.link[disabled] { color:var(--muted); cursor:default; }

@@ -360,3 +360,22 @@ section:is([data-screen=limits],[data-screen=limits-error],[data-screen=limits-s
   .side > :last-child { margin-bottom:0; } .choose { gap:8px; } .choose button { min-height:56px; }
 }
 @media(max-width:1140px) { .split { grid-template-columns:minmax(0,1fr); } .side { margin-top:18px; } }
+/* v1.2: procedures */
+.steps { list-style:none; margin:0 0 20px; padding:0; }
+.steps li { display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:4px 10px; padding:14px 12px; border-bottom:1px solid var(--line); border-radius:6px; }
+.steps .no { font-family:var(--digits); color:var(--muted); line-height:1.5; }
+.steps p { margin:0; } .steps .src { grid-column:2; } .steps .acts { margin-top:-5px; } .steps .link { text-align:left; } .decide .btn[disabled] { border-color:var(--none); }
+.steps li.sel { background:var(--raised); } .steps li.flag { background:var(--warn-bg); }
+.steps textarea { width:100%; min-height:76px; padding:8px 10px; font:inherit; color:inherit; background:var(--surface); border:1px solid var(--none); border-radius:6px; }
+.sample { color:var(--muted); font-size:.93rem; }
+.stops { padding:14px 16px; border-radius:8px; background:var(--raised); margin-bottom:16px; } .stops ul { margin:0; padding-left:20px; }
+.decide { margin-top:18px; padding-top:18px; border-top:1px solid var(--line); }
+.quote { margin:0 0 10px; padding:12px 14px; border-radius:8px; background:var(--surface); }
+.list.docs li { padding:10px 0; } .list.docs b { display:block; }
+.revs { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; } figure { margin:0; } figcaption { margin-bottom:8px; }
+.draw { display:block; width:100%; height:auto; background:var(--raised); border:1px solid var(--line); border-radius:8px; }
+.draw text { fill:var(--ink); font:600 13px "Helvetica Neue",Arial,sans-serif; } .draw .hot { fill:var(--warn-text); }
+.diff { display:grid; gap:8px; } .diff p { padding:12px 14px; border-radius:8px; background:var(--raised); max-width:none; } .diff span { display:block; color:var(--muted); font-size:.9rem; }
+@media(min-width:1141px) { .stay { position:sticky; top:16px; } }
+.phone .steps li { grid-template-columns:30px minmax(0,1fr); padding:14px 0; border-radius:0; } .phone .steps .btn { grid-column:1/-1; } .phone .steps .now { font-size:1.12rem; }
+.phone .steps .past p { color:var(--muted); } .phone .steps .no svg { width:20px; height:20px; }

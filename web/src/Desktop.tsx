@@ -7,6 +7,7 @@ import {
   ago, calm, clock, counts, crossed, day, expectation, FAULT, faultNames, LABEL, limitText, openWords, place, severityWord, show,
   simulatedTime, title, unitName, WHATS, when,
 } from './words'
+import { ProcedureButton } from './Procedure'
 
 const PAGES = [['overview', '/', 'Floor'], ['alerts', '/alerts', 'Alerts'], ['limits', '/limits', 'Limits'], ['simulator', '/simulator', 'Simulator'], ['site', '/site', 'Site summary']] as const
 
@@ -99,7 +100,7 @@ function AlertPart({ alert: a, silent }: { alert: Alert; silent: boolean }) {
     {a.ack ? <><p><b>{a.ack.by} acknowledged this at {clock(a.ack.at, me.timezone)}.</b></p><p>The alert stays open until the reading is back within its limit.</p></>
       : <><button className="btn" disabled={state === 'sending'} onClick={() => void send()}>{state === 'failed' ? 'Try again' : 'Acknowledge'}</button>
         {state === 'failed' && <p className="err" role="alert">Not sent. Others cannot see that you have this.</p>}</>}
-    <AiSummary alert={a} /></div>
+    <AiSummary alert={a} /><ProcedureButton alert={a} /></div>
 }
 
 export function Alerts() {

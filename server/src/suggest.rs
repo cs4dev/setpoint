@@ -18,7 +18,7 @@ use std::{
 
 type History = Vec<(DateTime<Utc>, Readings)>;
 
-const MODEL: &str = "claude-haiku-5-5";
+pub const MODEL: &str = "claude-haiku-5-5";
 /// Then it counts as failed (SPEC section 3).
 const TIME_LIMIT: Duration = Duration::from_secs(30);
 pub const AT_ONCE: usize = 8;
@@ -130,18 +130,26 @@ fn checked(mut text: Text) -> Option<Text> {
     all.then_some(text)
 }
 
+/// Counts one more request to the AI service, or says that this hour's limit is used up.
+pub fn may_ask(live: &mut Live) -> bool {
+    live.asked.retain(|at| at.elapsed() < Duration::from_secs(3600));
+    if live.asked.len() >= PER_HOUR {
+        log::warn!("AI: {PER_HOUR} texts were asked for in the last hour, so no more for now");
+        return false;
+    }
+    live.asked.push(Instant::now());
+    true
+}
+
 /// Starts writing, unless there is no AI key or this hour's limit is used up. The alert works either way.
 pub fn start(app: &App, live: &mut Live, alert: &Alert) {
     if app.ai.is_none() {
         return;
     }
-    live.asked.retain(|at| at.elapsed() < Duration::from_secs(3600));
-    if live.asked.len() >= PER_HOUR {
-        log::warn!("suggestions: {PER_HOUR} were asked for in the last hour, so alert {} gets none for now", alert.id);
+    if !may_ask(live) {
         live.suggestions.insert(alert.id, Progress::Failed);
         return;
     }
-    live.asked.push(Instant::now());
     live.suggestions.insert(alert.id, Progress::Writing);
     let (app, alert, units, open) = (app.clone(), alert.clone(), live.engine.units(), live.engine.open.clone());
     tokio::spawn(async move {

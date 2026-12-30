@@ -1,6 +1,7 @@
 mod api;
 mod config;
 mod engine;
+mod procedure;
 mod push;
 mod store;
 mod suggest;
@@ -33,7 +34,12 @@ pub struct Live {
     limits_unsure: Vec<usize>,
     /// How far the AI suggestion of each open alert is.
     suggestions: BTreeMap<i64, suggest::Progress>,
-    /// When suggestions were asked for in the last hour.
+    /// Procedures of alerts that are open or closed not long ago.
+    procedures: BTreeMap<i64, procedure::Procedure>,
+    /// Procedures that are being written, or could not be.
+    drafts: BTreeMap<i64, suggest::Progress>,
+    drawing: procedure::Drawing,
+    /// When AI was asked for a text in the last hour.
     asked: Vec<std::time::Instant>,
 }
 
@@ -82,11 +88,16 @@ impl Inner {
     fn publish(&self, live: &Live) {
         let mut open: Vec<&Alert> = live.engine.open.iter().collect();
         open.sort_by_key(|a| (std::cmp::Reverse(a.severity), a.opened_at, a.id));
+        // Screens read a procedure again when its mark changes.
+        let mark = |p: &procedure::Procedure| format!("{:?} {} {}", p.state(&live.drawing), p.edit, live.drawing.revision);
+        let procedures: BTreeMap<i64, String> = live.procedures.iter().map(|(id, p)| (*id, mark(p))).collect();
         let floor = serde_json::json!({
             "at": Utc::now(),
             "units": live.engine.units(),
             "alerts": open,
             "suggestions": live.suggestions,
+            "procedures": procedures,
+            "drafts": live.drafts,
             "simulation": live.engine.simulation,
         });
         self.feed.send_replace((Instant::now(), floor.to_string()));
@@ -185,6 +196,8 @@ async fn start() -> Result<(), String> {
             *now = limits;
         }
     }
+    let procedures = store::recent_procedures(&db).await.map_err(read)?.into_iter().collect();
+    let drawing = store::drawing(&db).await.map_err(read)?;
     let written = store::with_suggestion(&db, &open_ids).await.map_err(read)?;
     let ai = config.ai.then(anthropic::Client::from_env).transpose().map_err(|e| format!("Cannot set up the AI service: {e}"))?;
     if ai.is_none() {
@@ -193,7 +206,16 @@ async fn start() -> Result<(), String> {
     let app: App = Arc::new(Inner {
         config,
         db,
-        live: Mutex::new(Live { engine, unsaved: vec![], limits_unsure: vec![], suggestions: BTreeMap::new(), asked: vec![] }),
+        live: Mutex::new(Live {
+            engine,
+            unsaved: vec![],
+            limits_unsure: vec![],
+            suggestions: BTreeMap::new(),
+            procedures,
+            drafts: BTreeMap::new(),
+            drawing,
+            asked: vec![],
+        }),
         feed: watch::Sender::new((Instant::now(), String::new())),
         tries: Default::default(),
         checking: Mutex::new(()),

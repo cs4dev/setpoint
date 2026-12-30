@@ -30,8 +30,20 @@ export type Suggestion = {
 export type Floor = {
   at: string; units: Unit[]; alerts: Alert[]; simulation: Simulation | null
   suggestions: Record<string, 'writing' | 'ready' | 'failed'>
+  /** A mark for each procedure, which changes whenever the procedure does. */
+  procedures: Record<string, string>
+  drafts: Record<string, 'writing' | 'failed'>
 }
-export type Me = { name: string; timezone: string; push_key: string }
+type Signed = { by: string; at: string }
+type Fed = { revision: string; panel: number; switch: number }
+/** The steps for a slow cooling fan: drafted by AI, approved by a person. */
+export type Procedure = {
+  state: 'draft' | 'rejected' | 'approved' | 'review'; edit: number; written_at: string
+  steps: { text: string; next: string | null; source: { label: string; text: string | null } | null; problem: string | null; removed: boolean; changed_by: string | null }[]
+  gaps: string[]; stops: string[]; follows: Fed; current: Fed; drawing_changed: Signed | null; documents: string[]
+  versions: (Signed & { withdrawn_at: string | null; done: number })[]; done: Signed[]; rejected: Signed | null
+}
+export type Me = { name: string; timezone: string; push_key: string; ai: boolean }
 
 /** Seconds without an update before the feed counts as lost (SPEC section 3). */
 export const LOST_AFTER = 10

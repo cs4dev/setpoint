@@ -3,7 +3,9 @@
 use crate::{
     App, Live,
     engine::{Ack, Alert, Fault, Limits, Readings, SPEEDS, UNITS, original_limits},
-    in_time, push,
+    in_time,
+    procedure::{self, LONGEST_STEP, State as Stage},
+    push,
     store::{self, Subscription},
     suggest,
 };
@@ -131,10 +133,12 @@ struct Me {
     name: String,
     timezone: String,
     push_key: String,
+    /// Whether there is an AI key.
+    ai: bool,
 }
 
 fn me(app: &App, name: String) -> Json<Me> {
-    Json(Me { name, timezone: app.config.timezone.clone(), push_key: app.config.vapid_public_key() })
+    Json(Me { name, timezone: app.config.timezone.clone(), push_key: app.config.vapid_public_key(), ai: app.ai.is_some() })
 }
 
 #[post("/session", data = "<form>")]
@@ -261,6 +265,124 @@ async fn suggest_again(app: &State<App>, _user: User, id: i64) -> Result<Status,
     };
     if live.suggestions.get(&id) == Some(&suggest::Progress::Failed) {
         suggest::start(app, &mut live, &alert);
+        app.publish(&live);
+    }
+    Ok(Status::NoContent)
+}
+
+/// The steps for an alert, or null. The live feed says when to read them again.
+#[get("/alerts/<id>/procedure")]
+async fn read_procedure(app: &State<App>, _user: User, id: i64) -> Json<Option<procedure::View>> {
+    let live = app.live.lock().await;
+    Json(live.procedures.get(&id).map(|p| p.view(&live.drawing)))
+}
+
+/// Writes a draft. Does nothing while one is being written or once there is one, unless that was rejected.
+#[post("/alerts/<id>/procedure")]
+async fn draft_procedure(app: &State<App>, _user: User, id: i64) -> Result<Status, Failure> {
+    if app.ai.is_none() {
+        return Err(fail(Status::Conflict, "Drafting needs an AI key, and none is set."));
+    }
+    let mut live = app.live.lock().await;
+    let Some(alert) = live.engine.open.iter().find(|a| a.id == id).cloned() else {
+        return Err(fail(Status::Conflict, "This alert has already closed."));
+    };
+    if !procedure::has_procedure(&alert) {
+        return Err(fail(Status::UnprocessableEntity, "There is no procedure for this kind of alert."));
+    }
+    let old = live.procedures.get(&id);
+    if live.drafts.get(&id) == Some(&suggest::Progress::Writing) || old.is_some_and(|p| p.state(&live.drawing) != Stage::Rejected) {
+        return Ok(Status::NoContent);
+    }
+    let edit = old.map_or(0, |p| p.edit) + 1;
+    if !procedure::start(app, &mut live, &alert, edit) {
+        return Err(fail(Status::TooManyRequests, "AI has written its limit for this hour. Try again later."));
+    }
+    app.publish(&live);
+    Ok(Status::NoContent)
+}
+
+/// What a person does with a procedure. `edit` is the one on their screen.
+#[derive(Deserialize)]
+struct Act {
+    edit: u32,
+    action: Action,
+    /// Which step to change.
+    #[serde(default)]
+    step: usize,
+    #[serde(default)]
+    text: String,
+}
+
+#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "lowercase")]
+enum Action {
+    Change,
+    Remove,
+    Restore,
+    Approve,
+    Reject,
+    Done,
+    Undo,
+}
+
+/// Nothing is kept unless the person saw the latest text and the database has the result.
+#[post("/alerts/<id>/procedure/act", data = "<act>")]
+async fn act_on_procedure(app: &State<App>, user: User, id: i64, act: Json<Act>) -> Answer<procedure::View> {
+    let mut live = app.live.lock().await;
+    let Some(old) = live.procedures.get(&id) else { return Err(fail(Status::NotFound, "There is no such procedure.")) };
+    let (stage, now) = (old.state(&live.drawing), Utc::now());
+    let needs = match act.action {
+        Action::Change | Action::Remove | Action::Restore | Action::Reject => stage == Stage::Draft,
+        Action::Approve => matches!(stage, Stage::Draft | Stage::Review),
+        Action::Done | Action::Undo => stage == Stage::Approved,
+    };
+    if act.edit != old.edit || !needs {
+        return Err(fail(Status::Conflict, "This procedure has just changed. Read it again before you go on."));
+    }
+    let refused = |text: &str| fail(Status::UnprocessableEntity, text);
+    let new = match act.action {
+        Action::Approve => old.approve(&user.name, &live.drawing, now).ok_or_else(|| refused("Some steps still need attention."))?,
+        Action::Reject => old.reject(&user.name, now),
+        Action::Done | Action::Undo => old.tick(&user.name, act.action == Action::Undo, now).ok_or_else(|| refused("There is no such step."))?,
+        Action::Change | Action::Remove | Action::Restore => {
+            let mut new = old.clone();
+            new.edit += 1;
+            let step = new.steps.get_mut(act.step).ok_or_else(|| refused("There is no such step."))?;
+            if act.action == Action::Change {
+                let text = act.text.trim();
+                if text.is_empty() || text.chars().count() > LONGEST_STEP || text.chars().any(char::is_control) {
+                    return Err(refused(&format!("Write one line of up to {LONGEST_STEP} characters.")));
+                }
+                if text != step.text {
+                    step.text = text.to_owned();
+                    step.changed_by = Some(user.name);
+                }
+            } else {
+                step.removed = act.action == Action::Remove;
+            }
+            new
+        }
+    };
+    in_time(store::save_procedure(&app.db, id, &new)).await.map_err(database_failure)?;
+    let view = new.view(&live.drawing);
+    live.procedures.insert(id, new);
+    app.publish(&live);
+    Ok(Json(view))
+}
+
+#[derive(Deserialize)]
+struct NewDrawing {
+    /// The revision on the person's screen, so that two clicks do not make two drawings.
+    after: String,
+}
+
+/// Issues the next revision of the sample cooling drawing. Every procedure approved for an earlier one stops counting.
+#[post("/drawing", data = "<new>")]
+async fn new_drawing(app: &State<App>, user: User, new: Json<NewDrawing>) -> Result<Status, Failure> {
+    let mut live = app.live.lock().await;
+    if new.after == procedure::letter(live.drawing.revision) {
+        live.drawing = in_time(store::issue_drawing(&app.db, live.drawing.revision + 1, &user.name)).await.map_err(database_failure)?;
         app.publish(&live);
     }
     Ok(Status::NoContent)
@@ -450,6 +572,10 @@ pub fn routes() -> Vec<Route> {
         acknowledge,
         suggestion,
         suggest_again,
+        read_procedure,
+        draft_procedure,
+        act_on_procedure,
+        new_drawing,
         history,
         start_fault,
         stop_faults,

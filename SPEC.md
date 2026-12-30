@@ -17,6 +17,7 @@ Data-center staff need to know which unit needs attention, and the likely cause,
 - Fault simulator. **All equipment in v1 is simulated**, as the approved Simulator screen states.
 - Phone screens with push notifications.
 - Site summary and incident pages in plain language.
+- One procedure, for a cooling unit whose fan is slow: AI drafts it from sample documents, an engineer approves it, a technician follows it on the phone.
 
 ### Out of scope
 - Connecting to real equipment or an existing monitoring system.
@@ -25,6 +26,7 @@ Data-center staff need to know which unit needs attention, and the likely cause,
 - Queued or offline acknowledgement.
 - Manual closing, assigning, commenting on or snoozing alerts.
 - Email, SMS and phone-call alerts; reports and exports.
+- Uploading documents, a library of procedures, and procedures for other alerts.
 - Controlling equipment. Setpoint only reads and reports.
 
 ## 3. Definitions
@@ -37,6 +39,8 @@ Data-center staff need to know which unit needs attention, and the likely cause,
 | Acknowledge | Record who is handling an alert. It does not change the alert's severity or close it. "I'm on it" on the phone is the same action. |
 | Incident | An alert as the facility manager sees it, in plain language. "Picked up" means acknowledged. |
 | No data | One unit has stopped reporting while others still report. |
+| Procedure | The steps to bring a slow cooling fan back, written for one alert. |
+| Sample document | A made-up safety rule, fan manual or cooling drawing. The drawing has revisions; a new one feeds every cooling fan from a different panel and switch. |
 | Feed lost | The screen is no longer receiving any updates. |
 
 ### Original limits
@@ -111,6 +115,23 @@ Each line is pass or fail. The tag names the approved screens that show it.
 - **AC-33** A failed suggestion says the alert and readings are not affected and offers "Try again". [screen: unit-ai-failed]
 - **AC-34** No AI output opens, closes, acknowledges or changes the severity of an alert. [non-visual]
 - **AC-35** Names of people and the site password are never sent to the AI service. [non-visual]
+
+### Procedures
+- **AC-79** An open "fan is slow" alert on a cooling unit offers "Draft procedure". While it is written, or when it fails, the alert and Acknowledge work as before, and a failure offers "Try again". [screen: unit-ai-ready, procedure-writing, procedure-failed]
+- **AC-80** Each step names the document and section it comes from, and that text can be read beside it. A step without an existing source is flagged. [screen: procedure-draft]
+- **AC-81** A step that names a panel or switch other than the one in the current drawing, or a cooling unit in another lane, is flagged. [screen: procedure-draft]
+- **AC-82** Approving is refused while a step is flagged, or while a step is missing for a safety rule that every procedure must cover. Removing one of two steps for the same rule counts as missing. The page says which. [screen: procedure-draft]
+- **AC-83** An engineer can change, remove and put back steps of a draft. A changed step names who changed it. [screen: procedure-draft]
+- **AC-84** Only a person can approve or reject, the name and time are recorded, and an approval counts only for the exact text that was on that person's screen. [screen: procedure-approved, procedure-rejected]
+- **AC-85** The technician never sees a draft or a rejected procedure. The phone says that no steps are approved. [screen: phone-procedure-waiting]
+- **AC-86** On the phone, approved steps are ticked off in order, the last tick can be undone, and the desktop shows the progress. [screen: phone-procedure, procedure-approved]
+- **AC-87** A new drawing withdraws every procedure approved for an earlier one at once. The phone says to stop work, and no step can be ticked off. [screen: phone-procedure-changed, procedure-review]
+- **AC-88** The review shows both revisions of the drawing and the steps that change. Approving makes a new version, and the technician starts again from step 1. The earlier version stays listed. [screen: procedure-review, procedure-approved-again]
+- **AC-89** With no signal, the phone shows the last steps, says that they may have changed, and offers no way to tick them off. [screen: phone-procedure-offline]
+- **AC-90** After the last step, the phone shows the current fan speed, and says "back to normal" only when the alert has closed. [screen: phone-procedure-done]
+- **AC-91** Every page with steps says that the documents are samples and must not be used on real equipment. [screen: procedure-draft, procedure-approved, phone-procedure]
+- **AC-92** Names of people are never sent to the AI service for a draft. Drafts count towards the same hourly limit as suggestions. [non-visual]
+- **AC-93** Procedures, approvals, ticks and the current drawing survive a server restart. [non-visual]
 
 ### Limits
 - **AC-36** A person can select one unit, several units, all racks or all cooling units, and change their limits in one save. [screen: limits]

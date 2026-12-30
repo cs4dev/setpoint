@@ -1,6 +1,7 @@
 //! All database access.
 
 use crate::engine::{Ack, Alert, Limits, Readings, What};
+use crate::procedure::{Drawing, Procedure};
 use crate::suggest::Suggestion;
 use chrono::{DateTime, Utc};
 use sqlx::{PgPool, Row, postgres::PgPoolOptions, postgres::PgRow};
@@ -168,6 +169,41 @@ pub async fn suggestion(db: &PgPool, alert: i64) -> Result<Option<Suggestion>> {
 /// Which of these alerts have a suggestion.
 pub async fn with_suggestion(db: &PgPool, alerts: &[i64]) -> Result<Vec<i64>> {
     sqlx::query_scalar("SELECT alert_id FROM suggestions WHERE alert_id = ANY($1)").bind(alerts).fetch_all(db).await
+}
+
+pub async fn save_procedure(db: &PgPool, alert: i64, p: &Procedure) -> Result<()> {
+    sqlx::query("INSERT INTO procedures (alert_id, body) VALUES ($1, $2) ON CONFLICT (alert_id) DO UPDATE SET body = excluded.body")
+        .bind(alert)
+        .bind(sqlx::types::Json(p))
+        .execute(db)
+        .await?;
+    Ok(())
+}
+
+/// Of open alerts and of those that closed in the last day. Work on a unit can outlast its alert.
+pub async fn recent_procedures(db: &PgPool) -> Result<Vec<(i64, Procedure)>> {
+    let rows: Vec<(i64, sqlx::types::Json<Procedure>)> = sqlx::query_as(
+        "SELECT p.alert_id, p.body FROM procedures p JOIN alerts a ON a.id = p.alert_id WHERE a.closed_at IS NULL OR a.closed_at > now() - INTERVAL '1 day'",
+    )
+    .fetch_all(db)
+    .await?;
+    Ok(rows.into_iter().map(|(id, body)| (id, body.0)).collect())
+}
+
+pub async fn drawing(db: &PgPool) -> Result<Drawing> {
+    let row: Option<(i32, String, DateTime<Utc>)> =
+        sqlx::query_as("SELECT revision, issued_by, issued_at FROM drawings ORDER BY revision DESC LIMIT 1").fetch_optional(db).await?;
+    Ok(row.map_or(Drawing { revision: 1, issued: None }, |(revision, by, at)| Drawing { revision, issued: Some((by, at)) }))
+}
+
+/// Returns the drawing that is current now. A try that timed out may have been stored after all; it is not stored twice.
+pub async fn issue_drawing(db: &PgPool, revision: i32, by: &str) -> Result<Drawing> {
+    sqlx::query("INSERT INTO drawings (revision, issued_by, issued_at) VALUES ($1, $2, now()) ON CONFLICT DO NOTHING")
+        .bind(revision)
+        .bind(by)
+        .execute(db)
+        .await?;
+    drawing(db).await
 }
 
 pub async fn add_session(db: &PgPool, token_hash: &[u8], name: &str, password_key: &[u8]) -> Result<()> {

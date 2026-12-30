@@ -13,6 +13,9 @@ const hash = (p) => execFileSync(bin, ['hash-password'], { input: p, encoding: '
 
 /** A stand-in for the AI service: free, and it shows what is sent. */
 const asked = [], text = { changed: 'It got hotter.', causes: ['The rack may be overloaded.'], check_first: 'Check Rack B-03.', plain_cause: 'The rack may be overloaded.' }
+const draft = { steps: [['Ask the control room to confirm that Cooling B1 runs normally.', 'SR-03/2'], ['Switch off the fan at panel P2, switch 6.', 'CD-02'],
+  ['Lock and tag switch 6. Test for power.', 'SR-03/5'], ['Tighten the terminals to 4 Nm.', 'none'], ['Remove your lock and tag. Switch on switch 6.', 'SR-03/6'],
+  ['Watch the fan until it runs at its normal speed.', 'FM-12/4.6']].map(([text, source]) => ({ text, source })) }
 let aiWorks = false
 const ai = createServer(async (request, response) => {
   let body = ''; for await (const part of request) body += part
@@ -20,7 +23,7 @@ const ai = createServer(async (request, response) => {
   response.writeHead(aiWorks ? 200 : 400, { 'content-type': 'application/json' })
   response.end(JSON.stringify(aiWorks ? {
     id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', stop_sequence: null,
-    content: [{ type: 'text', text: JSON.stringify(text) }], usage: { input_tokens: 1, output_tokens: 1 },
+    content: [{ type: 'text', text: JSON.stringify(body.includes('You write maintenance procedures') ? draft : text) }], usage: { input_tokens: 1, output_tokens: 1 },
   } : { type: 'error', error: { type: 'invalid_request_error', message: 'no' } }))
 }).listen(0, '127.0.0.1')
 await once(ai, 'listening')
@@ -68,7 +71,8 @@ try {
   sql(`CREATE DATABASE ${name}`)
   await boot()
   for (const [method, path] of [['GET', '/session'], ['GET', '/events'], ['GET', '/alerts/closed'], ['GET', '/alerts/1'], ['GET', '/alerts/1/suggestion'], ['POST', '/alerts/1/suggestion'], ['GET', '/units/1/history'],
-    ['POST', '/alerts/1/acknowledge'], ['DELETE', '/simulation'], ['DELETE', '/simulation/faults'], ['POST', '/limits'], ['POST', '/limits/original']]) {
+    ['POST', '/alerts/1/acknowledge'], ['DELETE', '/simulation'], ['DELETE', '/simulation/faults'], ['POST', '/limits'], ['POST', '/limits/original'],
+    ['GET', '/alerts/1/procedure'], ['POST', '/alerts/1/procedure'], ['POST', '/alerts/1/procedure/act'], ['POST', '/drawing']]) {
     assert.equal((await call('', method, path)).status, 401, `${method} ${path}`)
   }
   assert.equal((await call('', 'POST', '/simulation/faults', { units: [1], fault: 'fan' })).status, 401)
@@ -145,6 +149,46 @@ try {
   assert.deepEqual([back.units[2].limits[0], back.units[2].own_limits], [[27, 32], false])
   assert.equal((await (await call(priya, 'GET', `/alerts/${strict.id}`)).json()).limit, 20.25)
   ok('limits are checked, applied to the next reading, kept over a restart, and can go back')
+
+  assert.equal((await call(priya, 'POST', '/simulation/faults', { units: [11, 9], fault: 'fan' })).status, 204)
+  const slow = (await until(marcus, 'a slow fan', (f) => f.alerts.some((a) => a.unit === 11 && a.what === 'fan'))).alerts.find((a) => a.unit === 11 && a.what === 'fan')
+  const steps = `/alerts/${slow.id}/procedure`, readSteps = async () => (await call(marcus, 'GET', steps)).json()
+  const act = (who, edit, action, more = {}) => call(who, 'POST', `${steps}/act`, { edit, action, ...more })
+  assert.equal(await readSteps(), null)
+  aiWorks = false
+  assert.equal((await call(priya, 'POST', steps)).status, 204)
+  await until(priya, 'a draft that failed', (f) => f.drafts[slow.id] === 'failed')
+  aiWorks = true; asked.length = 0
+  assert.equal((await call(priya, 'POST', steps)).status, 204)
+  await until(marcus, 'a draft', (f) => f.procedures[slow.id])
+  const sent = asked.filter((a) => a.body.includes('You write maintenance procedures'))
+  assert.equal(sent.length, 1); assert.doesNotMatch(sent[0].body, /Priya|Marcus/)
+  let p = await readSteps()
+  assert.deepEqual([p.state, p.steps.map((s) => s.problem)], ['draft', [null, null, null, 'No document supports this step', null, null]])
+  assert.equal((await act(priya, p.edit, 'approve')).status, 422); assert.equal((await act(marcus, p.edit, 'done')).status, 409)
+  p = await (await act(priya, p.edit, 'change', { step: 0, text: 'Ask the control room if Cooling B1 runs normally.' })).json()
+  assert.equal(p.steps[0].changed_by, 'Priya')
+  p = await (await act(priya, p.edit, 'remove', { step: 3 })).json()
+  assert.equal((await act(priya, p.edit - 1, 'approve')).status, 409)
+  p = await (await act(priya, p.edit, 'approve')).json()
+  assert.deepEqual([p.state, p.versions[0].by], ['approved', 'Priya'])
+  p = await (await act(marcus, p.edit, 'done')).json()
+  assert.equal(p.done[0].by, 'Marcus')
+  ok('AI drafts the steps, and only a person can approve them, once nothing is flagged')
+
+  const mark = (await until(marcus, 'the procedure', () => true)).procedures[slow.id]
+  for (let i = 0; i < 2; i++) assert.equal((await call(priya, 'POST', '/drawing', { after: p.current.revision })).status, 204)
+  assert.notEqual((await until(marcus, 'the new drawing', () => true)).procedures[slow.id], mark)
+  assert.equal((await act(marcus, p.edit, 'done')).status, 409)
+  p = await readSteps()
+  assert.deepEqual([p.state, p.current, p.steps[1].next], ['review', { revision: 'C', panel: 4, switch: 2 }, 'Switch off the fan at panel P4, switch 2.'])
+  p = await (await act(priya, p.edit, 'approve')).json()
+  await stop(); await boot()
+  assert.deepEqual(await readSteps(), p)
+  assert.deepEqual([p.state, p.versions.length, p.versions[0].done, p.done.length], ['approved', 2, 1, 0])
+  await until(marcus, 'the alerts to close', (f) => !f.alerts.length)
+  assert.equal((await act(marcus, p.edit, 'done')).status, 200); assert.equal((await call(priya, 'POST', steps)).status, 409)
+  ok('a new drawing withdraws approved steps at once, and a new version survives a restart')
 
   assert.equal((await call(marcus, 'DELETE', '/simulation', undefined, { 'sec-fetch-site': 'same-site' })).status, 403)
   const feed = await fetch(`${at}/api/events`, { headers: { cookie: marcus }, signal: AbortSignal.timeout(5000) })

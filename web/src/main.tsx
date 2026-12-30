@@ -8,6 +8,7 @@ import { api, ApiError, go, LiveContext, LOST_AFTER, type Me, useFeed } from './
 import { Loading, Opening } from './Loading'
 import { PhoneAlert, PhoneAlerts, PhoneFrame, PhoneNotify, PhoneUnits } from './Phone'
 import { Link } from './parts'
+import { PhoneProcedure, ProcedurePage } from './Procedure'
 import { notificationsOn, turnOff } from './push'
 import { SignIn } from './SignIn'
 import { Incident, SiteSummary } from './Site'
@@ -69,7 +70,7 @@ function SignedIn({ me, signOut }: { me: Me; signOut: () => void }) {
 }
 
 function Page({ path, signOut }: { path: string; signOut: () => void }) {
-  const [, first, second, third] = path.split('/')
+  const [, first, second, third, fourth] = path.split('/')
   const id = (text = '') => (/^\d{1,15}$/.test(text) ? Number(text) : -1)
   switch (path) {
     case '/': return <Frame page="overview" screen="overview" signOut={signOut}><Overview /></Frame>
@@ -85,10 +86,16 @@ function Page({ path, signOut }: { path: string; signOut: () => void }) {
   if (first === 'units' && !third && id(second) >= 0 && id(second) < 24) {
     return <Frame page="overview" screen="unit-live" signOut={signOut}><UnitPage key={second} unit={id(second)} /></Frame>
   }
+  if (first === 'procedures' && !third && id(second) > 0) {
+    return <Frame page="overview" screen="procedure" signOut={signOut}><ProcedurePage key={second} id={id(second)} /></Frame>
+  }
   if (first === 'site' && second === 'incidents' && id(third) > 0) {
     return <Frame page="site" screen="incident" signOut={signOut}><Incident key={third} id={id(third)} /></Frame>
   }
-  if (first === 'phone' && second === 'alerts' && id(third) > 0) {
+  if (first === 'phone' && second === 'alerts' && id(third) > 0 && fourth === 'procedure') {
+    return <PhoneFrame tab="alerts" screen="phone-procedure"><PhoneProcedure key={third} id={id(third)} /></PhoneFrame>
+  }
+  if (first === 'phone' && second === 'alerts' && id(third) > 0 && !fourth) {
     return <PhoneFrame tab="alerts" screen="phone-alert"><PhoneAlert key={third} id={id(third)} /></PhoneFrame>
   }
   return <div className="device"><section data-screen="not-found" className="bare on"><div className="form"><h1>This page does not exist</h1>

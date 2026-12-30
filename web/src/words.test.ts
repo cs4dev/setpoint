@@ -39,7 +39,7 @@ test('a typed limit is a plain number, and a thousands comma is never read as a 
 const alert = (unit: number, what: Alert['what'], more: Partial<Alert> = {}): Alert =>
   ({ id: unit * 3 + 1, unit, what, severity: 1, value: 28, limit: 27, opened_at: '2026-12-29T06:21:00Z', closed_at: null, ack: null, ...more })
 const floor = (alerts: Alert[], silent: number[] = []): Floor => ({
-  at: '', simulation: null, suggestions: {}, alerts,
+  at: '', simulation: null, suggestions: {}, procedures: {}, drafts: {}, alerts,
   units: units.map((u, i) => (silent.includes(i) ? { ...u, status: 'none', readings: null } : alerts.some((a) => a.unit === i) ? { ...u, status: 'warning' } : u)),
 })
 const ack = { by: 'Marcus', at: '2026-12-29T06:23:30Z' }

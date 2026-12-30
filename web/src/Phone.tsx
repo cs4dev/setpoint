@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from 'react'
 import { type Alert, ApiError, go, useAlert, useLive } from './live'
 import { AiOnPhone } from './Ai'
 import { Chart, Link, Row, Severity, State, statusOf, useAcknowledge, useHistory, WORD } from './parts'
+import { hasProcedure } from './Procedure'
 import { needsHomeScreen, notificationsOn, supported, turnOn } from './push'
 import { SimulationBar } from './Desktop'
 import { ago, calm, clock, LANES, limitText, minutes, openWords, place, severityWord, show, title, unitName } from './words'
@@ -87,6 +88,7 @@ export function PhoneAlert({ id }: { id: number }) {
       : <>{state === 'failed' && <div role="alert"><p className="err"><b>Not sent. Others cannot see that you have this.</b></p><p>Nothing is queued. Try again when you have signal.</p></div>}
         <button className="btn" disabled={state === 'sending'} onClick={() => void send()}>{state === 'sending' ? 'Sending' : state === 'failed' ? 'Try again' : 'I’m on it'}</button></>}
     <AiOnPhone alert={a} />
+    {hasProcedure(a) && <Link className="btn ghost" to={`/phone/alerts/${a.id}/procedure`}>Open procedure</Link>}
     <div style={{ marginTop: 18 }}><UnitChart alert={a} /></div>
   </>
 }
